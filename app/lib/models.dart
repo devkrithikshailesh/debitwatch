@@ -41,7 +41,7 @@ DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
 /// Moves [d] by [steps] cycles, clamping the day to the month's length.
 DateTime shiftByCycle(DateTime d, Cycle cycle, int steps) {
-  if (cycle.months == 0) return d.add(Duration(days: 7 * steps));
+  if (cycle.months == 0) return DateTime(d.year, d.month, d.day + 7 * steps);
   final total = d.year * 12 + (d.month - 1) + cycle.months * steps;
   final year = total ~/ 12;
   final month = total % 12 + 1;
@@ -151,23 +151,30 @@ class Payment {
         'tags': tags,
       };
 
-  factory Payment.fromJson(Map<String, dynamic> j) => Payment(
-        id: j['id'] as String,
-        name: j['name'] as String,
-        amount: (j['amount'] as num).toDouble(),
-        cycle: _byName(Cycle.values, j['cycle'], Cycle.monthly),
-        rail: _byName(Rail.values, j['rail'], Rail.other),
-        kind: _byName(Kind.values, j['kind'], Kind.subscription),
-        nextDate: DateTime.parse(j['nextDate'] as String),
-        source: (j['source'] as String?) ?? 'manual',
-        active: (j['active'] as bool?) ?? true,
-        previousAmount: (j['previousAmount'] as num?)?.toDouble(),
-        note: j['note'] as String?,
-        paused: (j['paused'] as bool?) ?? false,
-        trial: (j['trial'] as bool?) ?? false,
-        people: ((j['people'] as num?)?.toInt() ?? 1).clamp(1, 50),
-        tags: (j['tags'] as List? ?? const []).map((e) => '$e').toList(),
-      );
+  factory Payment.fromJson(Map<String, dynamic> j) {
+    final amount = (j['amount'] as num).toDouble();
+    final prev = (j['previousAmount'] as num?)?.toDouble();
+    if (!amount.isFinite || amount < 0) {
+      throw const FormatException('Invalid payment amount');
+    }
+    return Payment(
+      id: j['id'] as String,
+      name: j['name'] as String,
+      amount: amount,
+      cycle: _byName(Cycle.values, j['cycle'], Cycle.monthly),
+      rail: _byName(Rail.values, j['rail'], Rail.other),
+      kind: _byName(Kind.values, j['kind'], Kind.subscription),
+      nextDate: DateTime.parse(j['nextDate'] as String),
+      source: (j['source'] as String?) ?? 'manual',
+      active: (j['active'] as bool?) ?? true,
+      previousAmount: (prev != null && prev.isFinite && prev >= 0) ? prev : null,
+      note: j['note'] as String?,
+      paused: (j['paused'] as bool?) ?? false,
+      trial: (j['trial'] as bool?) ?? false,
+      people: ((j['people'] as num?)?.toInt() ?? 1).clamp(1, 50),
+      tags: (j['tags'] as List? ?? const []).map((e) => '$e').toList(),
+    );
+  }
 }
 
 /// Choices the user makes in Settings. Saved with the payments.
@@ -202,7 +209,8 @@ class Settings {
   static Settings fromJson(Map<String, dynamic>? j) {
     final s = Settings();
     if (j == null) return s;
-    s.budget = (j['budget'] as num?)?.toDouble();
+    final budget = (j['budget'] as num?)?.toDouble();
+    s.budget = (budget != null && budget.isFinite && budget > 0) ? budget : null;
     s.remindDays = ((j['remindDays'] as num?)?.toInt() ?? 1).clamp(0, 7);
     s.autoScan = (j['autoScan'] as bool?) ?? true;
     s.lock = (j['lock'] as bool?) ?? false;

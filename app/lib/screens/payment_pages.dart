@@ -150,7 +150,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
               decoration: InputDecoration(labelText: 'Amount'.tr, prefixText: '₹ '),
               validator: (v) {
                 final n = double.tryParse((v ?? '').trim());
-                if (n == null) return 'Enter an amount'.tr;
+                if (n == null || !n.isFinite) return 'Enter an amount'.tr;
                 if (n < 0) return 'Amount cannot be negative'.tr;
                 return null;
               },
@@ -406,7 +406,7 @@ class DetailPage extends StatelessWidget {
                           context: context,
                           builder: (c) => AlertDialog(
                             title: Text('Delete this payment?'.tr),
-                            content: Text('It is removed from Outflow only. Nothing is cancelled with the company or your bank.'.tr),
+                            content: Text('It is removed from DebitWatch only. Nothing is cancelled with the company or your bank.'.tr),
                             actions: [
                               TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Keep'.tr)),
                               TextButton(onPressed: () => Navigator.pop(c, true), child: Text('Delete'.tr)),
@@ -568,55 +568,68 @@ class ReviewPage extends StatelessWidget {
     final name = TextEditingController(text: unknown ? '' : (f.draftName ?? f.name));
     final amount = TextEditingController();
     final form = GlobalKey<FormState>();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(askName ? 'Name this payment'.tr : 'Amount in rupees'.tr),
-        content: Form(
-          key: form,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            if (askName)
-              TextFormField(
-                controller: name,
-                autofocus: true,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(
-                  labelText: 'Name'.tr,
-                  hintText: unknown ? 'For example, Life insurance'.tr : 'Which app or plan is this?'.tr,
+    bool? ok;
+    String enteredName = '';
+    String enteredAmount = '';
+    try {
+      ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(askName ? 'Name this payment'.tr : 'Amount in rupees'.tr),
+          content: Form(
+            key: form,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              if (askName)
+                TextFormField(
+                  controller: name,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(
+                    labelText: 'Name'.tr,
+                    hintText: unknown ? 'For example, Life insurance'.tr : 'Which app or plan is this?'.tr,
+                  ),
+                  validator: (v) => (v ?? '').trim().isEmpty ? 'Name is required'.tr : null,
                 ),
-                validator: (v) => (v ?? '').trim().isEmpty ? 'Name is required'.tr : null,
-              ),
-            if (askName && foreign) SizedBox(height: 12),
-            if (foreign)
-              TextFormField(
-                controller: amount,
-                autofocus: !askName,
-                keyboardType: TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(
-                  labelText: 'Rupees charged for {amount}'.trp({'amount': money(f)}),
-                  prefixText: '₹ ',
-                  helperText: 'Your card statement shows it.'.tr,
+              if (askName && foreign) SizedBox(height: 12),
+              if (foreign)
+                TextFormField(
+                  controller: amount,
+                  autofocus: !askName,
+                  keyboardType: TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: 'Rupees charged for {amount}'.trp({'amount': money(f)}),
+                    prefixText: '₹ ',
+                    helperText: 'Your card statement shows it.'.tr,
+                  ),
+                  validator: (v) {
+                    final n = double.tryParse((v ?? '').trim());
+                    return (n != null && n.isFinite && n > 0) ? null : 'Enter the rupee amount'.tr;
+                  },
                 ),
-                validator: (v) => (double.tryParse((v ?? '').trim()) ?? 0) > 0 ? null : 'Enter the rupee amount'.tr,
-              ),
-          ]),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Cancel'.tr)),
-          FilledButton(
-            onPressed: () {
-              if (form.currentState!.validate()) Navigator.pop(c, true);
-            },
-            child: Text('Add'.tr),
+            ]),
           ),
-        ],
-      ),
-    );
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Cancel'.tr)),
+            FilledButton(
+              onPressed: () {
+                if (form.currentState!.validate()) Navigator.pop(c, true);
+              },
+              child: Text('Add'.tr),
+            ),
+          ],
+        ),
+      );
+      enteredName = name.text;
+      enteredAmount = amount.text.trim();
+    } finally {
+      name.dispose();
+      amount.dispose();
+    }
     if (ok != true) return;
     await store.accept(
       f,
-      name: askName ? name.text : null,
-      amount: foreign ? double.parse(amount.text.trim()) : null,
+      name: askName ? enteredName : null,
+      amount: foreign ? double.parse(enteredAmount) : null,
     );
   }
 

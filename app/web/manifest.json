@@ -1,11 +1,11 @@
 {
-    "name": "outflow",
-    "short_name": "outflow",
+    "name": "DebitWatch",
+    "short_name": "DebitWatch",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "Outflow: track every recurring payment",
+    "description": "DebitWatch: track every recurring payment",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

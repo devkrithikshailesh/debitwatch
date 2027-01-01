@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:outflow/detector.dart';
-import 'package:outflow/models.dart';
-import 'package:outflow/sms_parser.dart';
-import 'package:outflow/store.dart';
+import 'package:debitwatch/detector.dart';
+import 'package:debitwatch/models.dart';
+import 'package:debitwatch/sms_parser.dart';
+import 'package:debitwatch/store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Card message layouts. The Axis one is a real message reported as missed;

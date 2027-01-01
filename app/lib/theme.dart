@@ -8,7 +8,7 @@ import 'models.dart';
 
 /// Brand colours, from docs/07-india-app-design.md, with a dark set.
 /// Widgets read these while building, so the app is rebuilt from the top
-/// when [dark] changes (see OutflowApp).
+/// when [dark] changes (see DebitWatchApp).
 class Brand {
   static bool dark = false;
 
@@ -500,43 +500,78 @@ class TileGroup extends StatelessWidget {
       );
 }
 
-class OutflowLogo extends StatelessWidget {
-  const OutflowLogo({super.key, this.size = 28});
+class DebitWatchLogo extends StatelessWidget {
+  const DebitWatchLogo({super.key, this.size = 28});
   final double size;
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: 'Outflow logo'.tr,
+        label: 'DebitWatch logo'.tr,
         child: SizedBox(
           width: size,
           height: size,
-          child: Stack(
-            children: [
-              Center(
-                child: Container(
-                  width: size * 0.78,
-                  height: size * 0.78,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Brand.green, width: size * 0.14),
-                  ),
-                ),
-              ),
-              Positioned(
-                right: 0,
-                top: 0,
-                child: Container(
-                  width: size * 0.36,
-                  height: size * 0.36,
-                  decoration: BoxDecoration(
-                    color: Brand.gold,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Brand.ground, width: 2),
-                  ),
-                ),
-              ),
-            ],
+          child: CustomPaint(
+            painter: _DebitWatchMarkPainter(
+              color: Brand.green,
+              dot: Brand.gold,
+              gap: Brand.ground,
+            ),
           ),
         ),
       );
+}
+
+class _DebitWatchMarkPainter extends CustomPainter {
+  const _DebitWatchMarkPainter({
+    required this.color,
+    required this.dot,
+    required this.gap,
+  });
+
+  final Color color;
+  final Color dot;
+  final Color gap;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    final left = s * 0.12;
+    final top = s * 0.13;
+    final bot = s * 0.90;
+    final h = bot - top;
+    final rad = h / 2;
+    final cx = s * 0.43;
+    final stroke = s * 0.155;
+    final ir = rad - stroke;
+
+    // Bold geometric D using even-odd fill.
+    final outer = Path()
+      ..moveTo(left + stroke * 0.35, top)
+      ..lineTo(cx, top)
+      ..arcTo(Rect.fromCircle(center: Offset(cx, top + rad), radius: rad), -1.5707963, 3.1415926, false)
+      ..lineTo(left + stroke * 0.35, bot)
+      ..arcToPoint(Offset(left, bot - stroke * 0.35), radius: Radius.circular(stroke * 0.35))
+      ..lineTo(left, top + stroke * 0.35)
+      ..arcToPoint(Offset(left + stroke * 0.35, top), radius: Radius.circular(stroke * 0.35))
+      ..close();
+
+    final inner = Path()
+      ..moveTo(left + stroke, top + stroke)
+      ..lineTo(cx, top + stroke)
+      ..arcTo(Rect.fromCircle(center: Offset(cx, top + rad), radius: ir), -1.5707963, 3.1415926, false)
+      ..lineTo(left + stroke, bot - stroke)
+      ..close();
+
+    final dPath = Path.combine(PathOperation.difference, outer, inner);
+    canvas.drawPath(dPath, Paint()..color = color..isAntiAlias = true);
+
+    // Knockout gap + warm gold alert dot at top-right.
+    final dotCenter = Offset(s * 0.78, s * 0.21);
+    canvas.drawCircle(dotCenter, s * 0.20, Paint()..color = gap..isAntiAlias = true);
+    canvas.drawCircle(dotCenter, s * 0.145, Paint()..color = dot..isAntiAlias = true);
+  }
+
+  @override
+  bool shouldRepaint(covariant _DebitWatchMarkPainter old) =>
+      old.color != color || old.dot != dot || old.gap != gap;
 }

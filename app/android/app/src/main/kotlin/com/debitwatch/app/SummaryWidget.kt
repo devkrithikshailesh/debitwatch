@@ -1,4 +1,4 @@
-package app.outflow.outflow
+package com.debitwatch.app
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -28,11 +28,11 @@ class SummaryWidget : AppWidgetProvider() {
         private fun render(context: Context): RemoteViews {
             val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
             val views = RemoteViews(context.packageName, R.layout.summary_widget)
-            views.setTextViewText(R.id.widget_label, prefs.getString("flutter.outflow.widget.label", "Outflow"))
-            views.setTextViewText(R.id.widget_total, prefs.getString("flutter.outflow.widget.total", "₹0"))
+            views.setTextViewText(R.id.widget_label, prefs.getString("flutter.debitwatch.widget.label", "DebitWatch"))
+            views.setTextViewText(R.id.widget_total, prefs.getString("flutter.debitwatch.widget.total", "₹0"))
             views.setTextViewText(
                 R.id.widget_next,
-                prefs.getString("flutter.outflow.widget.next", context.getString(R.string.widget_empty))
+                prefs.getString("flutter.debitwatch.widget.next", context.getString(R.string.widget_empty))
             )
             val open = PendingIntent.getActivity(
                 context, 0, Intent(context, MainActivity::class.java),

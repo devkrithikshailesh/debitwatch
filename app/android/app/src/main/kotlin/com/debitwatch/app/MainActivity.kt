@@ -1,4 +1,4 @@
-package app.outflow.outflow
+package com.debitwatch.app
 
 import android.Manifest
 import android.app.Activity
@@ -12,6 +12,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
 import android.net.Uri
+import android.view.WindowManager
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterActivity
@@ -20,7 +21,7 @@ import io.flutter.plugin.common.MethodChannel
 import kotlin.concurrent.thread
 
 /**
- * Hosts the Flutter app and answers the "outflow/sms" channel: asking for
+ * Hosts the Flutter app and answers the "debitwatch/sms" channel: asking for
  * READ_SMS and returning recent inbox messages. Messages are handed to the
  * Dart side on the device and are not sent anywhere from here.
  */
@@ -37,11 +38,11 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "outflow/device")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "debitwatch/device")
             .setMethodCallHandler { call, result ->
                 deviceCall(call.method, call.arguments as? Map<*, *>, result)
             }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "outflow/sms")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "debitwatch/sms")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "requestPermission" -> requestSms(result)
@@ -65,7 +66,7 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
-     * The "outflow/device" channel: saving and opening a file the user picks,
+     * The "debitwatch/device" channel: saving and opening a file the user picks,
      * the unlock prompt, and refreshing the home-screen widget.
      */
     private fun deviceCall(method: String, args: Map<*, *>?, result: MethodChannel.Result) {
@@ -78,7 +79,7 @@ class MainActivity : FlutterActivity() {
                     Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
                         type = args?.get("mime") as? String ?: "text/plain"
-                        putExtra(Intent.EXTRA_TITLE, args?.get("name") as? String ?: "outflow.txt")
+                        putExtra(Intent.EXTRA_TITLE, args?.get("name") as? String ?: "debitwatch.txt")
                     },
                     saveRequestCode
                 )
@@ -98,9 +99,18 @@ class MainActivity : FlutterActivity() {
                 val guard = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
                 result.success(guard.isDeviceSecure)
             }
-            "unlock" -> unlock(args?.get("title") as? String ?: "Unlock Outflow", result)
+            "unlock" -> unlock(args?.get("title") as? String ?: "Unlock DebitWatch", result)
             "updateWidget" -> {
                 SummaryWidget.refresh(this)
+                result.success(null)
+            }
+            "setSecure" -> {
+                val secure = args?.get("secure") as? Boolean ?: false
+                if (secure) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
                 result.success(null)
             }
             else -> result.notImplemented()
@@ -159,21 +169,23 @@ class MainActivity : FlutterActivity() {
             }
             saveRequestCode -> {
                 val reply = pendingFile
+                val text = pendingText ?: ""
                 pendingFile = null
+                pendingText = null
                 val uri = data?.data
                 if (resultCode != Activity.RESULT_OK || uri == null) {
                     reply?.success(false)
                     return
                 }
-                try {
-                    contentResolver.openOutputStream(uri, "wt")?.use {
-                        it.write((pendingText ?: "").toByteArray(Charsets.UTF_8))
+                thread {
+                    try {
+                        contentResolver.openOutputStream(uri, "wt")?.use {
+                            it.write(text.toByteArray(Charsets.UTF_8))
+                        }
+                        runOnUiThread { reply?.success(true) }
+                    } catch (e: Exception) {
+                        runOnUiThread { reply?.error("save_failed", e.message, null) }
                     }
-                    reply?.success(true)
-                } catch (e: Exception) {
-                    reply?.error("save_failed", e.message, null)
-                } finally {
-                    pendingText = null
                 }
             }
             openRequestCode -> {
@@ -184,22 +196,25 @@ class MainActivity : FlutterActivity() {
                     reply?.success(null)
                     return
                 }
-                try {
-                    // A backup is small; refuse anything over 5 MB.
-                    val bytes = contentResolver.openInputStream(uri)?.use { input ->
-                        val out = java.io.ByteArrayOutputStream()
-                        val buffer = ByteArray(8192)
-                        while (true) {
-                            val n = input.read(buffer)
-                            if (n < 0) break
-                            out.write(buffer, 0, n)
-                            if (out.size() > 5_000_000) throw IllegalStateException("File is too large")
+                thread {
+                    try {
+                        // A backup is small; refuse anything over 5 MB.
+                        val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                            val out = java.io.ByteArrayOutputStream()
+                            val buffer = ByteArray(8192)
+                            while (true) {
+                                val n = input.read(buffer)
+                                if (n < 0) break
+                                out.write(buffer, 0, n)
+                                if (out.size() > 5_000_000) throw IllegalStateException("File is too large")
+                            }
+                            out.toByteArray()
                         }
-                        out.toByteArray()
+                        val content = bytes?.toString(Charsets.UTF_8)
+                        runOnUiThread { reply?.success(content) }
+                    } catch (e: Exception) {
+                        runOnUiThread { reply?.error("open_failed", e.message, null) }
                     }
-                    reply?.success(bytes?.toString(Charsets.UTF_8))
-                } catch (e: Exception) {
-                    reply?.error("open_failed", e.message, null)
                 }
             }
         }
@@ -251,7 +266,7 @@ class MainActivity : FlutterActivity() {
                     val address = c.getColumnIndexOrThrow("address")
                     val body = c.getColumnIndexOrThrow("body")
                     val date = c.getColumnIndexOrThrow("date")
-                    while (c.moveToNext() && rows.size < 8000) {
+                    while (c.moveToNext() && rows.size < 15000) {
                         rows.add(
                             mapOf(
                                 "address" to c.getString(address),

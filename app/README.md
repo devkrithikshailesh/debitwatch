@@ -1,4 +1,4 @@
-# Outflow app (MVP)
+# DebitWatch app (MVP)
 
 A Flutter app for testing the core flows: give a name, see what goes out this month, review payments found in SMS, add payments by hand, see alerts, and follow the steps to cancel.
 
@@ -11,7 +11,7 @@ There are no accounts. The first screen asks for a name, keeps it on the phone a
 English, Hindi and Tamil. The person picks one on the welcome screen or in Settings.
 
 - **Source of truth:** `tool/lang.py` holds one row per text: English, Hindi, Tamil. Run `python3 tool/lang.py .` to regenerate `lib/l10n_hi.dart`, `lib/l10n_ta.dart` and `lib/l10n_en.dart`. Do not edit those three by hand.
-- **Rules followed:** respectful address (आप, நீங்கள்) and polite requests (करें, -வும்); Latin digits and the ₹ sign; product and standard names (Outflow, UPI AutoPay, NACH, SMS, Android) stay in Latin letters; Hindi keeps the nukta (ज़, फ़, ख़, क़) and chandrabindu throughout; no case ending is attached to a name or amount the app fills in, so sentences stay grammatical whatever the name is.
+- **Rules followed:** respectful address (आप, நீங்கள்) and polite requests (करें, -வும்); Latin digits and the ₹ sign; product and standard names (DebitWatch, UPI AutoPay, NACH, SMS, Android) stay in Latin letters; Hindi keeps the nukta (ज़, फ़, ख़, क़) and chandrabindu throughout; no case ending is attached to a name or amount the app fills in, so sentences stay grammatical whatever the name is.
 - **Terms** follow Google's own Hindi and Tamil interface wording where it could be checked (for example சந்தா, பேமெண்ட், ரத்துசெய், அமைப்புகள்; रद्द करें, फिर शुरू करें, सेटिंग) and Microsoft's Hindi and Tamil style guides for tone.
 - **Counts:** a key ending in `#1` is the wording for exactly one ("1 debit", not "1 debits"), in all three languages.
 - **Tests** (`test/language_test.dart`) fail if any on-screen text lacks a Hindi or Tamil entry, if a placeholder is lost, if one language's script appears in the other's table, or if a Hindi word is spelt two ways.

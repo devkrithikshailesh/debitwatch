@@ -85,9 +85,30 @@ class Reminders {
     return await _android?.requestNotificationsPermission() ?? false;
   }
 
+  static bool _syncing = false;
+  static bool _resyncNeeded = false;
+
   /// Replaces every scheduled reminder with a fresh set for [store].
+  /// Overlapping calls are serialized so one cancelAll() cannot wipe out
+  /// another call's notifications mid-schedule.
   static Future<void> sync(Store store) async {
     if (!supported) return;
+    if (_syncing) {
+      _resyncNeeded = true;
+      return;
+    }
+    _syncing = true;
+    try {
+      do {
+        _resyncNeeded = false;
+        await _syncOnce(store);
+      } while (_resyncNeeded);
+    } finally {
+      _syncing = false;
+    }
+  }
+
+  static Future<void> _syncOnce(Store store) async {
     try {
       await _init();
       await _plugin.cancelAll();

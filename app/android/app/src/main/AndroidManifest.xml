@@ -9,9 +9,12 @@
     <!-- App lock with fingerprint, face or the screen lock. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <application
-        android:label="Outflow"
+        android:label="DebitWatch"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -44,7 +47,7 @@
             </intent-filter>
         </receiver>
         <!-- Home-screen widget: this month's total and the next debit. -->
-        <receiver android:name=".SummaryWidget" android:exported="false" android:label="Outflow">
+        <receiver android:name=".SummaryWidget" android:exported="false" android:label="DebitWatch">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
             </intent-filter>

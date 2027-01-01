@@ -1,10 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:outflow/l10n.dart';
-import 'package:outflow/l10n_en.dart';
-import 'package:outflow/l10n_hi.dart';
-import 'package:outflow/l10n_ta.dart';
+import 'package:debitwatch/l10n.dart';
+import 'package:debitwatch/l10n_en.dart';
+import 'package:debitwatch/l10n_hi.dart';
+import 'package:debitwatch/l10n_ta.dart';
 
 final _slot = RegExp(r'\{(\w+)\}');
 Set<String> _slots(String s) => _slot.allMatches(s).map((m) => m[1]!).toSet();

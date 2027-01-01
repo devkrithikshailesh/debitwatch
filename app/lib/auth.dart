@@ -4,11 +4,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Who is using the app. There are no accounts: the person gives a name,
 /// it is kept on the phone, and every feature is open to them.
 class Auth extends ChangeNotifier {
-  static const _nameKey = 'outflow.name';
+  static const _nameKey = 'debitwatch.name';
 
   /// Set by builds that had a "continue as guest" button; still honoured so
   /// those installs do not see the welcome screen again.
-  static const _legacyGuestKey = 'outflow.guest';
+  static const _legacyGuestKey = 'debitwatch.guest';
 
   String? _name;
   bool _started = false;

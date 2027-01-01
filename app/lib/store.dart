@@ -17,8 +17,9 @@ Detection _detectInBackground((List<RawSms>, DateTime, bool) args) =>
 class Store extends ChangeNotifier {
   Store({DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
 
-  static const _prefsKey = 'outflow.v1';
+  static const _prefsKey = 'debitwatch.v1';
   final DateTime Function() _clock;
+  int _idSeq = 0;
 
   final List<Payment> payments = [];
   final List<SmsFind> finds = [];
@@ -82,7 +83,7 @@ class Store extends ChangeNotifier {
   /// Everything needed to restore the app on another phone, as JSON text.
   /// Scan finds are left out; a fresh scan rebuilds them.
   String backupJson() => const JsonEncoder.withIndent('  ').convert({
-        'app': 'outflow',
+        'app': 'debitwatch',
         'version': 1,
         'saved': _clock().toIso8601String(),
         'payments': payments.map((p) => p.toJson()).toList(),
@@ -96,10 +97,10 @@ class Store extends ChangeNotifier {
     try {
       j = jsonDecode(text);
     } catch (_) {
-      throw const FormatException('Not an Outflow backup file.');
+      throw const FormatException('Not an DebitWatch backup file.');
     }
-    if (j is! Map<String, dynamic> || j['app'] != 'outflow' || j['payments'] is! List) {
-      throw const FormatException('Not an Outflow backup file.');
+    if (j is! Map<String, dynamic> || j['app'] != 'debitwatch' || j['payments'] is! List) {
+      throw const FormatException('Not an DebitWatch backup file.');
     }
     final List<Payment> loaded;
     try {
@@ -113,6 +114,8 @@ class Store extends ChangeNotifier {
     payments
       ..clear()
       ..addAll(loaded);
+    finds.clear();
+    _dismissed.clear();
     if (j['settings'] is Map<String, dynamic>) {
       settings = Settings.fromJson(j['settings'] as Map<String, dynamic>)
         // The lock is a choice for this phone, not for the file.
@@ -166,23 +169,36 @@ class Store extends ChangeNotifier {
   }
 
   /// Moves any due date that has passed on to the next one.
-  void rollForward() {
+  /// Returns true when at least one payment changed.
+  bool rollForward() {
+    var changed = false;
     for (final p in payments) {
+      if (!p.live) continue;
       // Counted from the saved date so the day of the month does not drift.
       final anchor = p.nextDate;
       var k = 0;
       while (shiftByCycle(anchor, p.cycle, k).isBefore(today) && k < 2000) {
         k++;
       }
-      p.nextDate = shiftByCycle(anchor, p.cycle, k);
-      // The first charge has landed, so the trial is over.
-      if (k > 0) p.trial = false;
+      if (k > 0) {
+        p.nextDate = shiftByCycle(anchor, p.cycle, k);
+        // The first charge has landed, so the trial is over.
+        p.trial = false;
+        changed = true;
+      }
     }
+    return changed;
+  }
+
+  /// Refreshes past due dates (for example, when the app stays open past
+  /// midnight) and persists if anything rolled forward.
+  Future<void> refreshDates() async {
+    if (rollForward()) await _changed();
   }
 
   // ---------- changes ----------
 
-  String newId() => '${_clock().microsecondsSinceEpoch}-${payments.length}';
+  String newId() => '${_clock().microsecondsSinceEpoch}-${_idSeq++}';
 
   Future<void> save(Payment p) {
     final i = payments.indexWhere((e) => e.id == p.id);
@@ -461,7 +477,7 @@ class Store extends ChangeNotifier {
 
     final trialEnd = today.add(const Duration(days: 8));
     for (final p in active) {
-      if (p.trial && p.nextDate.isBefore(trialEnd)) {
+      if (p.trial && !p.nextDate.isBefore(today) && p.nextDate.isBefore(trialEnd)) {
         out.add(AlertItem(
           AlertType.trial,
           'Trial ending'.tr,
@@ -505,7 +521,7 @@ class Store extends ChangeNotifier {
 
     for (final p in active) {
       final before = p.previousAmount;
-      if (before != null && p.amount > before) {
+      if (before != null && before > 0 && p.amount > before) {
         final extra = p.yearlyCost - p.yearlyCost * before / p.amount;
         out.add(AlertItem(
           AlertType.priceRise,
@@ -524,6 +540,7 @@ class Store extends ChangeNotifier {
       if (p.cycle == Cycle.yearly &&
           p.kind == Kind.subscription &&
           !p.trial &&
+          !p.nextDate.isBefore(today) &&
           p.nextDate.isBefore(soon)) {
         out.add(AlertItem(
           AlertType.renewal,

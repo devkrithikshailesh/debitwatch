@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'auth.dart';
 import 'device.dart';
@@ -15,15 +17,39 @@ import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (!kDebugMode) {
+    FlutterError.onError = (details) {
+      debugPrint('Flutter error: ${details.exceptionAsString()}');
+    };
+    PlatformDispatcher.instance.onError = (error, stack) {
+      debugPrint('Unhandled error: $error');
+      return true;
+    };
+    ErrorWidget.builder = (_) => Material(
+          color: Brand.ground,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                'Something went wrong showing this screen. Please reopen DebitWatch.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Brand.ink),
+              ),
+            ),
+          ),
+        );
+  }
   final auth = Auth();
   final store = Store();
   await Future.wait([auth.init(), store.load()]);
-  runApp(OutflowApp(auth: auth, store: store));
+  runApp(DebitWatchApp(auth: auth, store: store));
 }
 
-/// Keeps reminders and the home-screen widget in step with the payments.
-/// Called a moment after the last change so a burst of edits syncs once.
+/// Keeps reminders, screen security and the home-screen widget in step with
+/// the payments. Called a moment after the last change so a burst of edits
+/// syncs once.
 Future<void> syncDevice(Store store) async {
+  await Device.setSecure(store.settings.lock);
   final next = store.nextDue;
   await Device.updateWidget(
     label: 'Going out in {month}'.trp({'month': monthName(store.today)}),
@@ -35,16 +61,16 @@ Future<void> syncDevice(Store store) async {
   await Reminders.sync(store);
 }
 
-class OutflowApp extends StatefulWidget {
-  const OutflowApp({super.key, required this.auth, required this.store});
+class DebitWatchApp extends StatefulWidget {
+  const DebitWatchApp({super.key, required this.auth, required this.store});
   final Auth auth;
   final Store store;
 
   @override
-  State<OutflowApp> createState() => _OutflowAppState();
+  State<DebitWatchApp> createState() => _DebitWatchAppState();
 }
 
-class _OutflowAppState extends State<OutflowApp> with WidgetsBindingObserver {
+class _DebitWatchAppState extends State<DebitWatchApp> with WidgetsBindingObserver {
   Timer? _syncTimer;
   String _look = '';
 
@@ -67,6 +93,14 @@ class _OutflowAppState extends State<OutflowApp> with WidgetsBindingObserver {
 
   @override
   void didChangePlatformBrightness() => _onStoreChanged();
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Roll forward any debits whose due dates passed while backgrounded.
+      widget.store.refreshDates();
+    }
+  }
 
   /// Sets the colour set and language. Returns true when either changed.
   bool _applyLook() {
@@ -100,8 +134,17 @@ class _OutflowAppState extends State<OutflowApp> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-        title: 'Outflow',
+  Widget build(BuildContext context) {
+    final overlay = SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brand.dark ? Brightness.light : Brightness.dark,
+      systemNavigationBarColor: Brand.surface,
+      systemNavigationBarIconBrightness: Brand.dark ? Brightness.light : Brightness.dark,
+    );
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlay,
+      child: MaterialApp(
+        title: 'DebitWatch',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
         builder: (context, child) => LockGate(store: widget.store, child: child ?? const SizedBox()),
@@ -115,7 +158,9 @@ class _OutflowAppState extends State<OutflowApp> with WidgetsBindingObserver {
                 : WelcomePage(key: const ValueKey('welcome'), auth: widget.auth, store: widget.store),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// Covers the app with an unlock screen when the app lock is on: at launch,
@@ -168,7 +213,7 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
   Future<void> _unlock() async {
     if (_asking) return;
     _asking = true;
-    final ok = await Device.unlock('Unlock Outflow'.tr);
+    final ok = await Device.unlock('Unlock DebitWatch'.tr);
     _asking = false;
     if (ok && mounted) setState(() => _locked = false);
   }
@@ -183,9 +228,9 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
               child: SafeArea(
                 child: Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    OutflowLogo(size: 56),
+                    DebitWatchLogo(size: 56),
                     SizedBox(height: 16),
-                    Text('Outflow is locked'.tr, style: heading(20, weight: FontWeight.w700)),
+                    Text('DebitWatch is locked'.tr, style: heading(20, weight: FontWeight.w700)),
                     SizedBox(height: 6),
                     Text('Use your fingerprint, face or screen lock.'.tr, style: TextStyle(color: Brand.muted)),
                     SizedBox(height: 20),
@@ -363,10 +408,10 @@ class _WelcomePageState extends State<WelcomePage> {
                     duration: Motion.slow,
                     curve: Curves.easeOutBack,
                     builder: (context, v, child) => Transform.scale(scale: v, child: child),
-                    child: OutflowLogo(size: 40),
+                    child: DebitWatchLogo(size: 40),
                   ),
                   SizedBox(width: 10),
-                  Text('Outflow', style: heading(28, weight: FontWeight.w700)),
+                  Text('DebitWatch', style: heading(28, weight: FontWeight.w700)),
                 ]),
                 SizedBox(height: 16),
                 Wrap(spacing: 8, runSpacing: 8, children: [

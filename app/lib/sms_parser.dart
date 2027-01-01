@@ -208,6 +208,7 @@ final _merchantGeneric = RegExp(
   multiLine: true,
 );
 final _dateLine = RegExp(r'^\s*\d{1,2}[-/]\d{1,2}[-/]\d{2,4}');
+final _isoDate = RegExp(r'\b(\d{4})-(\d{1,2})-(\d{1,2})\b');
 final _numericDate = RegExp(r'\b(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})\b');
 final _namedDate = RegExp(
   r'\b(\d{1,2})[- ]?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[- ,]*(\d{2,4})?\b',
@@ -360,16 +361,30 @@ String _titleCase(String s) {
       .join(' ');
 }
 
+DateTime? _validDate(int year, int month, int day) {
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  final d = DateTime(year, month, day);
+  return (d.year == year && d.month == month && d.day == day) ? d : null;
+}
+
 DateTime? _findDate(String body, DateTime? received) {
+  final iso = _isoDate.firstMatch(body);
+  if (iso != null) {
+    final valid = _validDate(
+      int.parse(iso.group(1)!),
+      int.parse(iso.group(2)!),
+      int.parse(iso.group(3)!),
+    );
+    if (valid != null) return valid;
+  }
   final n = _numericDate.firstMatch(body);
   if (n != null) {
     final day = int.parse(n.group(1)!);
     final month = int.parse(n.group(2)!);
     var year = int.parse(n.group(3)!);
     if (year < 100) year += 2000;
-    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
-      return DateTime(year, month, day);
-    }
+    final valid = _validDate(year, month, day);
+    if (valid != null) return valid;
   }
   final t = _namedDate.firstMatch(body);
   if (t != null) {
@@ -378,11 +393,11 @@ DateTime? _findDate(String body, DateTime? received) {
     final base = received ?? DateTime.now();
     var year = t.group(3) == null ? base.year : int.parse(t.group(3)!);
     if (year < 100) year += 2000;
-    if (day >= 1 && day <= 31) {
-      var d = DateTime(year, month, day);
+    var d = _validDate(year, month, day);
+    if (d != null) {
       // "5 Jan" read in late December means next year.
       if (t.group(3) == null && d.isBefore(base.subtract(const Duration(days: 180)))) {
-        d = DateTime(year + 1, month, day);
+        d = _validDate(year + 1, month, day);
       }
       return d;
     }

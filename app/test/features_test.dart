@@ -1,10 +1,11 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:outflow/l10n.dart';
-import 'package:outflow/models.dart';
-import 'package:outflow/reminders.dart';
-import 'package:outflow/store.dart';
+import 'package:debitwatch/l10n.dart';
+import 'package:debitwatch/models.dart';
+import 'package:debitwatch/reminders.dart';
+import 'package:debitwatch/sms_parser.dart';
+import 'package:debitwatch/store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -122,7 +123,7 @@ void main() {
     final s = await storeWith([pay('keep', 10, DateTime(2026, 12, 20))]);
     expect(() => s.restoreBackup('hello'), throwsFormatException);
     expect(() => s.restoreBackup('{"payments": []}'), throwsFormatException);
-    expect(() => s.restoreBackup('{"app":"outflow","payments":[{"id":1}]}'), throwsFormatException);
+    expect(() => s.restoreBackup('{"app":"debitwatch","payments":[{"id":1}]}'), throwsFormatException);
     expect(s.payments.single.id, 'keep');
   });
 
@@ -200,5 +201,62 @@ void main() {
         expect(have.containsAll(need), isTrue, reason: '${f.path}: "${m[1]}" needs $need, has $have');
       }
     }
+  });
+
+  test('parseSms rejects impossible calendar dates and accepts ISO dates', () {
+    final bad = parseSms('UPI AutoPay of Rs 199.00 to AUDIBLE is scheduled on 31-02-27.')!;
+    expect(bad.date, isNull);
+    final iso = parseSms('UPI AutoPay of Rs 199.00 to AUDIBLE is scheduled on 2027-01-17.')!;
+    expect(iso.date, DateTime(2027, 1, 17));
+  });
+
+  test('Payment.fromJson rejects negative or non-finite amounts', () {
+    Map<String, dynamic> raw(num amount) => {
+          'id': 'x',
+          'name': 'Test',
+          'amount': amount,
+          'cycle': 'monthly',
+          'rail': 'upi',
+          'kind': 'subscription',
+          'nextDate': '2026-12-20T00:00:00.000',
+        };
+    expect(() => Payment.fromJson(raw(-5)), throwsFormatException);
+    expect(() => Payment.fromJson(raw(double.infinity)), throwsFormatException);
+    expect(() => Payment.fromJson(raw(double.nan)), throwsFormatException);
+  });
+
+  test('rollForward leaves paused and cancelled payments alone', () async {
+    final s = Store(clock: () => today);
+    await s.replaceAll([
+      pay('paused', 100, DateTime(2026, 12, 1), paused: true, trial: true),
+      pay('off', 200, DateTime(2026, 12, 1))..active = false,
+      pay('live', 300, DateTime(2026, 12, 1), trial: true),
+    ]);
+    expect(s.rollForward(), isTrue);
+    expect(s.byId('paused')!.nextDate, DateTime(2026, 12, 1));
+    expect(s.byId('paused')!.trial, isTrue);
+    expect(s.byId('off')!.nextDate, DateTime(2026, 12, 1));
+    expect(s.byId('live')!.nextDate, DateTime(2027, 1, 1));
+    expect(s.byId('live')!.trial, isFalse);
+  });
+
+  test('restoreBackup clears stale SMS finds', () async {
+    final s = await storeWith([pay('one', 199, DateTime(2026, 12, 20))]);
+    final backup = s.backupJson();
+    s.finds.add(SmsFind(id: 'stale', name: 'Old', amount: 99, rail: Rail.upi, body: 'msg'));
+    await s.restoreBackup(backup);
+    expect(s.finds, isEmpty);
+  });
+
+  test('price rise alert ignores a jump from zero', () async {
+    final p = pay('a', 199, DateTime(2026, 12, 20))..previousAmount = 0;
+    final s = await storeWith([p]);
+    expect(s.alerts.where((a) => a.type == AlertType.priceRise), isEmpty);
+  });
+
+  test('newId is unique when called back-to-back', () {
+    final s = Store(clock: () => today);
+    final ids = {for (var i = 0; i < 10; i++) s.newId()};
+    expect(ids, hasLength(10));
   });
 }

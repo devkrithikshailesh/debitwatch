@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:outflow/auth.dart';
+import 'package:debitwatch/auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -19,7 +19,7 @@ void main() {
   });
 
   test('an install from the guest-button builds goes straight in', () async {
-    SharedPreferences.setMockInitialValues({'outflow.guest': true});
+    SharedPreferences.setMockInitialValues({'debitwatch.guest': true});
     final a = Auth();
     await a.init();
     expect(a.signedIn, isTrue);
@@ -27,7 +27,7 @@ void main() {
   });
 
   test('reset brings the welcome screen back', () async {
-    SharedPreferences.setMockInitialValues({'outflow.name': 'Asha'});
+    SharedPreferences.setMockInitialValues({'debitwatch.name': 'Asha'});
     final a = Auth();
     await a.init();
     await a.reset();

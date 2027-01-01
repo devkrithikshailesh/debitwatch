@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:outflow/format.dart';
-import 'package:outflow/models.dart';
-import 'package:outflow/store.dart';
+import 'package:debitwatch/format.dart';
+import 'package:debitwatch/models.dart';
+import 'package:debitwatch/store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

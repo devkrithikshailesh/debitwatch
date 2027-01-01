@@ -50,12 +50,12 @@ class HomeTab extends StatelessWidget {
         children: [
           Row(
             children: [
-              OutflowLogo(size: 34),
+              DebitWatchLogo(size: 34),
               SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(_greeting(), style: TextStyle(fontSize: 12, color: Brand.muted)),
-                  Text(auth.name.isEmpty ? 'Outflow' : auth.name,
+                  Text(auth.name.isEmpty ? 'DebitWatch' : auth.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: heading(20, weight: FontWeight.w700)),
@@ -351,7 +351,7 @@ class _Breakdown extends StatelessWidget {
             Icon(kindIcon(rows[i].$1), size: 18, color: Brand.green),
             SizedBox(width: 8),
             Expanded(
-              child: Text(switch (rows[i].$1) { Kind.investment => 'Investments'.tr, Kind.insurance => 'Insurance'.tr, Kind.loan => 'Loans'.tr, _ => 'Subscriptions'.tr }.tr,
+              child: Text(switch (rows[i].$1) { Kind.investment => 'Investments', Kind.insurance => 'Insurance', Kind.loan => 'Loans', _ => 'Subscriptions' }.tr,
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Brand.ink)),
             ),
             Text('${(rows[i].$2 / total * 100).round()}%', style: TextStyle(fontSize: 12, color: Brand.muted)),
@@ -698,7 +698,29 @@ class _AddTabState extends State<AddTab> {
   bool _scanning = false;
   String _stage = '';
 
+  /// Prominent disclosure required before requesting READ_SMS on Play Store.
+  Future<bool> _confirmSmsDisclosure() async {
+    final agreed = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Allow SMS access?'.tr),
+        content: Text(
+          'DebitWatch reads SMS messages from the last 13 months on this phone to detect recurring debits, mandates and subscriptions. Offers and OTPs are ignored, messages are never uploaded, and only payments you confirm are saved. You can add payments by hand instead.'.tr,
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Not now'.tr)),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text('Continue'.tr)),
+        ],
+      ),
+    );
+    return agreed == true;
+  }
+
   Future<void> _scan() async {
+    if (!await SmsChannel.hasPermission()) {
+      if (!mounted || !await _confirmSmsDisclosure()) return;
+    }
+    if (!mounted) return;
     setState(() {
       _scanning = true;
       _stage = 'Asking for SMS access…'.tr;
@@ -725,8 +747,7 @@ class _AddTabState extends State<AddTab> {
     }
   }
 
-  /// Shown when Android refuses SMS access, which for an app installed from
-  /// an APK file usually means the "restricted settings" block.
+  /// Shown when Android refuses SMS access.
   void _permissionHelp() {
     Widget step(int n, String text) => Padding(
           padding: EdgeInsets.only(top: 12),
@@ -753,10 +774,10 @@ class _AddTabState extends State<AddTab> {
             Text('SMS access is off'.tr, style: heading(20, weight: FontWeight.w700)),
             SizedBox(height: 6),
             Text(
-                'Android blocks SMS access for apps installed from a file until you allow it once. Nothing is wrong with your phone.'.tr),
+                'Turn on SMS permission in app settings to scan for recurring payments. You can also paste a message or add payments by hand.'.tr),
             step(1, 'Open app settings with the button below.'.tr),
-            step(2, 'Tap the three-dot menu at the top right and choose “Allow restricted settings”. Some phones list it under More.'.tr),
-            step(3, 'Open Permissions, then SMS, and choose Allow.'.tr),
+            step(2, 'Open Permissions, then SMS, and choose Allow.'.tr),
+            step(3, 'If you installed this app from a file and SMS is blocked, use the three-dot menu first and choose “Allow restricted settings”.'.tr),
             step(4, 'Come back here and tap Scan now.'.tr),
             SizedBox(height: 20),
             SizedBox(
@@ -781,22 +802,27 @@ class _AddTabState extends State<AddTab> {
 
   Future<void> _paste() async {
     final controller = TextEditingController();
-    final text = await showDialog<String>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text('Paste a bank message'.tr),
-        content: TextField(
-          controller: controller,
-          maxLines: 5,
-          autofocus: true,
-          decoration: InputDecoration(hintText: 'UPI AutoPay of Rs 199.00 to ...'.tr),
+    final String? text;
+    try {
+      text = await showDialog<String>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text('Paste a bank message'.tr),
+          content: TextField(
+            controller: controller,
+            maxLines: 5,
+            autofocus: true,
+            decoration: InputDecoration(hintText: 'UPI AutoPay of Rs 199.00 to ...'.tr),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: Text('Cancel'.tr)),
+            FilledButton(onPressed: () => Navigator.pop(c, controller.text), child: Text('Check'.tr)),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: Text('Cancel'.tr)),
-          FilledButton(onPressed: () => Navigator.pop(c, controller.text), child: Text('Check'.tr)),
-        ],
-      ),
-    );
+      );
+    } finally {
+      controller.dispose();
+    }
     if (text == null || text.trim().isEmpty) return;
     if (parseSms(text) == null) {
       if (mounted) _toast(context, 'That does not look like a debit message.'.tr);

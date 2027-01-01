@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_description">This month\'s recurring payments and the next debit</string>
-    <string name="widget_empty">Open Outflow to add payments</string>
+    <string name="widget_empty">Open DebitWatch to add payments</string>
 </resources>

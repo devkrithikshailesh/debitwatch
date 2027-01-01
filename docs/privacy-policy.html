@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — DebitWatch</title>
+  <style>
+    :root {
+      --bg: #f3f5f1;
+      --surface: #ffffff;
+      --ink: #15211c;
+      --body: #3d4a44;
+      --muted: #5e6b65;
+      --line: #dce2db;
+      --green: #0e6b4e;
+      --tint: #dcefe6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--body);
+      line-height: 1.65;
+    }
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 40px 20px 64px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 36px 32px;
+      box-shadow: 0 8px 24px rgba(21, 33, 28, 0.05);
+    }
+    .badge {
+      display: inline-block;
+      background: var(--tint);
+      color: var(--green);
+      font-weight: 600;
+      font-size: 13px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      color: var(--ink);
+      font-size: 32px;
+      line-height: 1.2;
+    }
+    .meta {
+      margin: 0 0 28px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    h2 {
+      color: var(--ink);
+      font-size: 20px;
+      margin: 28px 0 10px;
+    }
+    p, li { font-size: 15px; }
+    ul { padding-left: 20px; }
+    li { margin-bottom: 6px; }
+    .highlight {
+      background: var(--tint);
+      border-radius: 12px;
+      padding: 14px 18px;
+      color: var(--ink);
+      font-size: 14.5px;
+      margin: 18px 0 24px;
+    }
+    a { color: var(--green); }
+    footer {
+      margin-top: 24px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    @media (max-width: 560px) {
+      .card { padding: 24px 20px; }
+      h1 { font-size: 26px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <article class="card">
+      <div class="badge">DebitWatch · com.debitwatch.app</div>
+      <h1>Privacy Policy</h1>
+      <p class="meta">Effective date: 1 January 2027 · Developer: Krithik Shailesh</p>
+
+      <div class="highlight">
+        <strong>The short version:</strong> DebitWatch has no accounts, no servers, no ads, and no analytics.
+        Your bank SMS messages and recurring payment list stay on your phone and are never uploaded, sold, or shared.
+      </div>
+
+      <h2>1. Information DebitWatch Accesses</h2>
+      <ul>
+        <li>
+          <strong>SMS messages (<code>READ_SMS</code> — optional):</strong> Only if you grant SMS access after reading
+          the in-app disclosure, DebitWatch reads SMS messages from the last 13 months <em>locally on your device</em>
+          to identify recurring debits, UPI AutoPay mandates, card standing instructions, NACH debits, SIPs, and
+          subscriptions. OTPs, promotional messages, credits, and failures are ignored. Raw SMS messages are never
+          uploaded or shared with anyone. Only the payment details you confirm are saved locally.
+        </li>
+        <li>
+          <strong>Payment list, name, and preferences:</strong> Stored exclusively on your device in private app
+          storage. Android cloud backup and device-to-device transfer are disabled (<code>allowBackup="false"</code>)
+          so your financial list is not copied to cloud backups automatically.
+        </li>
+        <li>
+          <strong>Notifications (<code>POST_NOTIFICATIONS</code>, <code>RECEIVE_BOOT_COMPLETED</code>):</strong>
+          Used solely to schedule and restore local debit reminder notifications on your device.
+        </li>
+        <li>
+          <strong>App lock (<code>USE_BIOMETRIC</code>):</strong> Authentication is handled entirely by Android's
+          built-in biometric/screen-lock prompt. DebitWatch never receives, reads, or stores biometric data.
+        </li>
+        <li>
+          <strong>Backup &amp; CSV export:</strong> Only runs when you tap Back up, Restore, or Export in Settings.
+          Files are written to or read from the location you choose through Android's system file picker.
+        </li>
+      </ul>
+
+      <h2>2. Data We Collect or Share</h2>
+      <p>
+        We do <strong>not</strong> operate any backend server, and we do <strong>not</strong> collect, transmit,
+        rent, sell, or share your personal data or SMS data with third parties, advertisers, or analytics providers.
+      </p>
+
+      <h2>3. Network Requests &amp; External Links</h2>
+      <ul>
+        <li>
+          <strong>Fonts:</strong> The app may request typography files (Inter and Space Grotesk) from Google Fonts
+          when online. These requests do not include any SMS content, payment data, or user identifiers.
+        </li>
+        <li>
+          <strong>External links:</strong> When you tap a link such as NPCI UPI Help, it opens in your device's
+          browser and is governed by that website's own privacy policy.
+        </li>
+      </ul>
+
+      <h2>4. Data Retention &amp; Deletion</h2>
+      <p>
+        All app data remains on your phone only until you delete it. You can permanently delete all data at any time by:
+      </p>
+      <ul>
+        <li>Opening DebitWatch → <strong>Settings → Your data → Delete everything</strong>,</li>
+        <li>Clearing app storage in Android Settings, or</li>
+        <li>Uninstalling the app.</li>
+      </ul>
+
+      <h2>5. Security</h2>
+      <p>
+        All data is stored in Android's private app sandbox. When App Lock is turned on, DebitWatch also enables
+        <code>FLAG_SECURE</code> to prevent screenshots and app-switcher previews from displaying your payment amounts.
+        Manual backup files you export are saved unencrypted to the location you pick, so store them safely.
+      </p>
+
+      <h2>6. Children's Privacy</h2>
+      <p>
+        DebitWatch is not directed to children under 13, and we do not knowingly collect personal information from
+        children.
+      </p>
+
+      <h2>7. Changes to This Policy</h2>
+      <p>
+        If we update this Privacy Policy, we will post the revised version on this page and update the effective date
+        above.
+      </p>
+
+      <h2>8. Contact &amp; Grievance Officer</h2>
+      <p>
+        If you have any questions, requests, or privacy concerns, please contact:<br />
+        <strong>Krithik Shailesh</strong><br />
+        Email: <a href="mailto:YOUR_EMAIL@EXAMPLE.COM">YOUR_EMAIL@EXAMPLE.COM</a>
+      </p>
+    </article>
+    <footer>DebitWatch · Privacy-first recurring payment tracker for India</footer>
+  </main>
+</body>
+</html>

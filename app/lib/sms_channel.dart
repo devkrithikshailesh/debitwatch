@@ -6,7 +6,7 @@ import 'models.dart';
 /// Reads the SMS inbox through a small native Android handler (see
 /// MainActivity.kt). Messages are parsed on the phone and never uploaded.
 class SmsChannel {
-  static const _channel = MethodChannel('outflow/sms');
+  static const _channel = MethodChannel('debitwatch/sms');
 
   /// SMS can only be read on Android.
   static bool get supported =>

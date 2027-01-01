@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// MainActivity.kt): files the user picks, the unlock prompt and the
 /// home-screen widget. None of them is available on the web build.
 class Device {
-  static const _channel = MethodChannel('outflow/device');
+  static const _channel = MethodChannel('debitwatch/device');
 
   static bool get supported =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -57,6 +57,17 @@ class Device {
     }
   }
 
+  /// Keeps screenshots and the Android app switcher from showing payment
+  /// figures while app lock is enabled.
+  static Future<void> setSecure(bool secure) async {
+    if (!supported) return;
+    try {
+      await _channel.invokeMethod<void>('setSecure', {'secure': secure});
+    } on PlatformException {
+      // Non-fatal; app lock prompt still guards access.
+    }
+  }
+
   /// Saves the three lines the home-screen widget shows, then redraws it.
   static Future<void> updateWidget({
     required String label,
@@ -65,9 +76,9 @@ class Device {
   }) async {
     if (!supported) return;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('outflow.widget.label', label);
-    await prefs.setString('outflow.widget.total', total);
-    await prefs.setString('outflow.widget.next', next);
+    await prefs.setString('debitwatch.widget.label', label);
+    await prefs.setString('debitwatch.widget.total', total);
+    await prefs.setString('debitwatch.widget.next', next);
     try {
       await _channel.invokeMethod<void>('updateWidget');
     } on PlatformException {

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../auth.dart';
@@ -49,32 +50,44 @@ class SettingsPage extends StatelessWidget {
       ),
     );
     if (picked == null) return;
-    await store.updateSettings((s) => s.remindDays = picked);
-    if (picked > 0 && Reminders.supported && !await Reminders.askPermission() && context.mounted) {
-      _toast(context, 'Notifications are off for Outflow. Allow them in Android settings to get reminders.'.tr);
+    if (picked > 0 && Reminders.supported) {
+      final granted = await Reminders.askPermission();
+      await store.updateSettings((s) => s.remindDays = picked);
+      if (granted) {
+        await Reminders.sync(store);
+      } else if (context.mounted) {
+        _toast(context, 'Notifications are off for DebitWatch. Allow them in Android settings to get reminders.'.tr);
+      }
+      return;
     }
+    await store.updateSettings((s) => s.remindDays = picked);
   }
 
   Future<void> _rename(BuildContext context) async {
     final controller = TextEditingController(text: auth.name);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text('Your name'.tr),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 30,
-          textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(hintText: 'Your name'.tr, counterText: ''),
-          onSubmitted: (v) => Navigator.pop(c, v),
+    final String? name;
+    try {
+      name = await showDialog<String>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text('Your name'.tr),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            maxLength: 30,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(hintText: 'Your name'.tr, counterText: ''),
+            onSubmitted: (v) => Navigator.pop(c, v),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: Text('Cancel'.tr)),
+            FilledButton(onPressed: () => Navigator.pop(c, controller.text), child: Text('Save'.tr)),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: Text('Cancel'.tr)),
-          FilledButton(onPressed: () => Navigator.pop(c, controller.text), child: Text('Save'.tr)),
-        ],
-      ),
-    );
+      );
+    } finally {
+      controller.dispose();
+    }
     if (name != null && name.trim().isNotEmpty) await auth.start(name);
   }
 
@@ -82,42 +95,48 @@ class SettingsPage extends StatelessWidget {
     final controller = TextEditingController(
         text: store.settings.budget == null ? '' : store.settings.budget!.round().toString());
     final form = GlobalKey<FormState>();
-    final result = await showDialog<String>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text('Monthly subscription budget'.tr),
-        content: Form(
-          key: form,
-          child: TextFormField(
-            controller: controller,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              prefixText: '₹ ',
-              labelText: 'Budget'.tr,
-              helperText: 'Leave empty for no budget.'.tr,
+    final String? result;
+    try {
+      result = await showDialog<String>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text('Monthly subscription budget'.tr),
+          content: Form(
+            key: form,
+            child: TextFormField(
+              controller: controller,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                prefixText: '₹ ',
+                labelText: 'Budget'.tr,
+                helperText: 'Leave empty for no budget.'.tr,
+              ),
+              validator: (v) {
+                final t = (v ?? '').trim();
+                if (t.isEmpty) return null;
+                final n = double.tryParse(t);
+                return (n == null || !n.isFinite || n <= 0) ? 'Enter an amount'.tr : null;
+              },
             ),
-            validator: (v) {
-              final t = (v ?? '').trim();
-              if (t.isEmpty) return null;
-              final n = double.tryParse(t);
-              return n == null || n <= 0 ? 'Enter an amount'.tr : null;
-            },
           ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: Text('Cancel'.tr)),
+            FilledButton(
+              onPressed: () {
+                if (form.currentState!.validate()) Navigator.pop(c, controller.text.trim());
+              },
+              child: Text('Save'.tr),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: Text('Cancel'.tr)),
-          FilledButton(
-            onPressed: () {
-              if (form.currentState!.validate()) Navigator.pop(c, controller.text.trim());
-            },
-            child: Text('Save'.tr),
-          ),
-        ],
-      ),
-    );
-    if (result == null) return;
-    await store.updateSettings((s) => s.budget = result.isEmpty ? null : double.parse(result));
+      );
+    } finally {
+      controller.dispose();
+    }
+    final value = result;
+    if (value == null) return;
+    await store.updateSettings((s) => s.budget = value.isEmpty ? null : double.parse(value));
   }
 
   Future<void> _toggleLock(BuildContext context, bool on) async {
@@ -133,7 +152,7 @@ class SettingsPage extends StatelessWidget {
   Future<void> _backup(BuildContext context) async {
     final day = store.today.toIso8601String().substring(0, 10);
     try {
-      final ok = await Device.saveFile('outflow-backup-$day.json', 'application/json', store.backupJson());
+      final ok = await Device.saveFile('debitwatch-backup-$day.json', 'application/json', store.backupJson());
       if (ok && context.mounted) _toast(context, 'Backup saved.'.tr);
     } catch (e) {
       if (context.mounted) _toast(context, '${'Could not save the file.'.tr} $e');
@@ -143,7 +162,8 @@ class SettingsPage extends StatelessWidget {
   Future<void> _export(BuildContext context) async {
     final day = store.today.toIso8601String().substring(0, 10);
     try {
-      final ok = await Device.saveFile('outflow-payments-$day.csv', 'text/csv', store.csv());
+      // Leading UTF-8 BOM helps Excel display ₹, Hindi and Tamil correctly.
+      final ok = await Device.saveFile('debitwatch-payments-$day.csv', 'text/csv', '\uFEFF${store.csv()}');
       if (ok && context.mounted) _toast(context, 'Spreadsheet saved.'.tr);
     } catch (e) {
       if (context.mounted) _toast(context, '${'Could not save the file.'.tr} $e');
@@ -245,7 +265,7 @@ class SettingsPage extends StatelessWidget {
                     Icons.notifications_active_outlined,
                     'Debit reminders'.tr,
                     Reminders.supported
-                        ? (s.remindDays == 0 ? 'Off'.tr : '${_remindLabel(s.remindDays)}, 9 am')
+                        ? (s.remindDays == 0 ? 'Off'.tr : '{when}, 9 am'.trp({'when': _remindLabel(s.remindDays)}))
                         : 'Available in the Android app'.tr,
                     onTap: Reminders.supported ? () => _pickReminder(context) : null,
                   ),
@@ -296,7 +316,7 @@ class SettingsPage extends StatelessWidget {
                   tile(
                     Icons.widgets_outlined,
                     'Home-screen widget'.tr,
-                    'Long-press your home screen, choose Widgets, then Outflow.'.tr,
+                    'Long-press your home screen, choose Widgets, then DebitWatch.'.tr,
                   ),
                 ]),
                 SizedBox(height: 20),
@@ -326,30 +346,12 @@ class SettingsPage extends StatelessWidget {
                     'A CSV file that opens in Sheets or Excel'.tr,
                     onTap: Device.supported ? () => _export(context) : null,
                   ),
-                ]),
-                SizedBox(height: 20),
-                SectionHeader('Testing'.tr),
-                TileGroup(children: [
                   ListTile(
-                    title: Text('Load sample payments'.tr),
-                    subtitle: Text('Replaces what is here with 11 made-up payments'.tr, style: TextStyle(fontSize: 12)),
-                    onTap: () async {
-                      await store.replaceAll(samplePayments(store.today));
-                      if (context.mounted) _toast(context, 'Sample payments loaded.'.tr);
-                    },
-                  ),
-                  ListTile(
-                    title: Text('Run a sample SMS scan'.tr),
-                    subtitle: Text('Feeds 10 made-up bank messages through detection'.tr,
-                        style: TextStyle(fontSize: 12)),
-                    onTap: () async {
-                      final added = await store.ingest(sampleMessages(DateTime.now()), replace: true);
-                      if (context.mounted) _toast(context, '{n} found. Open Home to review.'.trp({'n': added}));
-                    },
-                  ),
-                  ListTile(
-                    title: Text('Delete everything'.tr, style: TextStyle(color: Brand.redInk)),
-                    subtitle: Text('Removes all payments from this phone'.tr, style: TextStyle(fontSize: 12)),
+                    leading: Icon(Icons.delete_outline, color: Brand.redInk),
+                    title: Text('Delete everything'.tr,
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Brand.redInk)),
+                    subtitle: Text('Removes all payments from this phone'.tr,
+                        style: TextStyle(fontSize: 12, color: Brand.muted)),
                     onTap: () async {
                       final yes = await showDialog<bool>(
                         context: context,
@@ -367,9 +369,32 @@ class SettingsPage extends StatelessWidget {
                     },
                   ),
                 ]),
+                if (kDebugMode) ...[
+                  SizedBox(height: 20),
+                  SectionHeader('Testing'.tr),
+                  TileGroup(children: [
+                    ListTile(
+                      title: Text('Load sample payments'.tr),
+                      subtitle: Text('Replaces what is here with 11 made-up payments'.tr, style: TextStyle(fontSize: 12)),
+                      onTap: () async {
+                        await store.replaceAll(samplePayments(store.today));
+                        if (context.mounted) _toast(context, 'Sample payments loaded.'.tr);
+                      },
+                    ),
+                    ListTile(
+                      title: Text('Run a sample SMS scan'.tr),
+                      subtitle: Text('Feeds 10 made-up bank messages through detection'.tr,
+                          style: TextStyle(fontSize: 12)),
+                      onTap: () async {
+                        final added = await store.ingest(sampleMessages(DateTime.now()), replace: true);
+                        if (context.mounted) _toast(context, '{n} found. Open Home to review.'.trp({'n': added}));
+                      },
+                    ),
+                  ]),
+                ],
                 SizedBox(height: 20),
                 Center(
-                  child: Text('Outflow $appVersion', style: TextStyle(fontSize: 12, color: Brand.muted)),
+                  child: Text('DebitWatch $appVersion', style: TextStyle(fontSize: 12, color: Brand.muted)),
                 ),
               ],
             ),

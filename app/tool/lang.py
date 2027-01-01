@@ -1,4 +1,5 @@
-# Source of truth for Outflow's Hindi and Tamil text.
+# -*- coding: utf-8 -*-
+# Source of truth for DebitWatch's Hindi and Tamil text.
 # Each row: English key, Hindi, Tamil. A key ending in "#1" is the wording
 # used when the count {n} is exactly 1; its English form is in ONE below.
 # Run:  python3 lang.py <app dir>
@@ -53,12 +54,12 @@ T = [
 
  # ---- lock and navigation
  ("Nothing due soon", "जल्द कोई भुगतान नहीं", "விரைவில் பேமெண்ட் எதுவும் இல்லை"), ("Next", "अगला", "அடுத்தது"),
- ("Unlock Outflow", "Outflow खोलें", "Outflow ஆப்ஸைத் திறக்கவும்"), ("Outflow is locked", "Outflow लॉक है", "Outflow பூட்டப்பட்டுள்ளது"),
+ ("Unlock DebitWatch", "DebitWatch खोलें", "DebitWatch ஆப்ஸைத் திறக்கவும்"), ("DebitWatch is locked", "DebitWatch लॉक है", "DebitWatch பூட்டப்பட்டுள்ளது"),
  ("Use your fingerprint, face or screen lock.", "फ़िंगरप्रिंट, चेहरा या स्क्रीन लॉक इस्तेमाल करें।", "கைரேகை, முகம் அல்லது திரைப் பூட்டைப் பயன்படுத்தவும்."),
  ("Unlock", "खोलें", "திறக்கவும்"),
  ("Home", "होम", "முகப்பு"), ("Payments", "भुगतान", "பேமெண்ட்டுகள்"), ("Alerts", "अलर्ट", "எச்சரிக்கைகள்"), ("Add", "जोड़ें", "சேர்க்கவும்"),
  ("Payments (tab)", "भुगतान", "பேமெண்ட்"), ("Alerts (tab)", "अलर्ट", "எச்சரிக்கை"), ("Add (tab)", "जोड़ें", "சேர்க்க"),
- ("Outflow logo", "Outflow का लोगो", "Outflow லோகோ"),
+ ("DebitWatch logo", "DebitWatch का लोगो", "DebitWatch லோகோ"),
 
  # ---- welcome
  ("See everything that leaves your account on repeat", "देखें, आपके खाते से बार-बार क्या-क्या कटता है", "உங்கள் கணக்கிலிருந்து தொடர்ந்து வெளியேறும் பணம் அனைத்தையும் பாருங்கள்"),
@@ -125,7 +126,7 @@ T = [
  ("Marked as active.", "सक्रिय के रूप में दर्ज।", "செயலில் உள்ளதாகக் குறிக்கப்பட்டது."),
  ("Mark cancelled", "रद्द के रूप में दर्ज करें", "ரத்துசெய்யப்பட்டதாகக் குறிக்கவும்"), ("Mark as active", "सक्रिय के रूप में दर्ज करें", "செயலில் உள்ளதாகக் குறிக்கவும்"),
  ("Delete this payment?", "यह भुगतान हटाएँ?", "இந்தப் பேமெண்ட்டை நீக்கவா?"),
- ("It is removed from Outflow only. Nothing is cancelled with the company or your bank.", "यह सिर्फ़ Outflow से हटेगा। कंपनी या बैंक में कुछ भी रद्द नहीं होगा।", "இது Outflow ஆப்ஸிலிருந்து மட்டும் நீக்கப்படும். நிறுவனத்திடமோ உங்கள் வங்கியிடமோ எதுவும் ரத்துசெய்யப்படாது."),
+ ("It is removed from DebitWatch only. Nothing is cancelled with the company or your bank.", "यह सिर्फ़ DebitWatch से हटेगा। कंपनी या बैंक में कुछ भी रद्द नहीं होगा।", "இது DebitWatch ஆப்ஸிலிருந்து மட்டும் நீக்கப்படும். நிறுவனத்திடமோ உங்கள் வங்கியிடமோ எதுவும் ரத்துசெய்யப்படாது."),
  ("Keep", "रखें", "வைத்திருக்கவும்"), ("Delete", "हटाएँ", "நீக்கவும்"),
  ("Then revoke the AutoPay mandate", "फिर AutoPay मैंडेट रद्द करें", "பிறகு AutoPay மேண்டேட்டை ரத்துசெய்யவும்"),
  ("In your UPI app under AutoPay, or on NPCI's UPI Help site.", "अपने UPI ऐप में AutoPay के अंदर, या NPCI की UPI Help साइट पर।", "உங்கள் UPI ஆப்ஸில் AutoPay பிரிவில், அல்லது NPCI வழங்கும் UPI Help தளத்தில்."),
@@ -165,7 +166,7 @@ T = [
  # ---- settings
  ("Off", "बंद", "ஆஃப்"), ("1 day before", "1 दिन पहले", "1 நாள் முன்பு"), ("{n} days before", "{n} दिन पहले", "{n} நாட்கள் முன்பு"),
  ("Remind me", "मुझे याद दिलाएँ", "எனக்கு நினைவூட்டவும்"),
- ("Notifications are off for Outflow. Allow them in Android settings to get reminders.", "Outflow के नोटिफ़िकेशन बंद हैं। रिमाइंडर पाने के लिए Android सेटिंग में अनुमति दें।", "Outflow ஆப்ஸுக்கான அறிவிப்புகள் ஆஃப் செய்யப்பட்டுள்ளன. நினைவூட்டல்களைப் பெற Android அமைப்புகளில் அவற்றை அனுமதிக்கவும்."),
+ ("Notifications are off for DebitWatch. Allow them in Android settings to get reminders.", "DebitWatch के नोटिफ़िकेशन बंद हैं। रिमाइंडर पाने के लिए Android सेटिंग में अनुमति दें।", "DebitWatch ஆப்ஸுக்கான அறிவிப்புகள் ஆஃப் செய்யப்பட்டுள்ளன. நினைவூட்டல்களைப் பெற Android அமைப்புகளில் அவற்றை அனுமதிக்கவும்."),
  ("Monthly subscription budget", "सब्सक्रिप्शन का मासिक बजट", "சந்தாக்களுக்கான மாத பட்ஜெட்"), ("Budget", "बजट", "பட்ஜெட்"),
  ("Leave empty for no budget.", "बजट नहीं चाहिए तो ख़ाली छोड़ें।", "பட்ஜெட் வேண்டாம் என்றால் காலியாக விடவும்."), ("Save", "सेव करें", "சேமிக்கவும்"),
  ("Set a screen lock on your phone first.", "पहले अपने फ़ोन में स्क्रीन लॉक लगाएँ।", "முதலில் உங்கள் ஃபோனில் திரைப் பூட்டை அமைக்கவும்."),
@@ -176,7 +177,7 @@ T = [
  ("The {n} payments on this phone are replaced by the ones in the backup file.", "इस फ़ोन के {n} भुगतान हटकर बैकअप फ़ाइल वाले आ जाएँगे।", "இந்த ஃபோனில் உள்ள {n} பேமெண்ட்டுகளுக்குப் பதிலாக, காப்புப் பிரதிக் கோப்பில் உள்ளவை சேர்க்கப்படும்."),
  ("The {n} payments on this phone are replaced by the ones in the backup file.#1", "इस फ़ोन का 1 भुगतान हटकर बैकअप फ़ाइल वाले आ जाएँगे।", "இந்த ஃபோனில் உள்ள 1 பேமெண்ட்டுக்குப் பதிலாக, காப்புப் பிரதிக் கோப்பில் உள்ளவை சேர்க்கப்படும்."),
  ("{n} payments restored.", "{n} भुगतान वापस आ गए।", "{n} பேமெண்ட்டுகள் மீட்டெடுக்கப்பட்டன."), ("{n} payments restored.#1", "1 भुगतान वापस आ गया।", "1 பேமெண்ட் மீட்டெடுக்கப்பட்டது."),
- ("Not an Outflow backup file.", "यह Outflow की बैकअप फ़ाइल नहीं है।", "இது Outflow காப்புப் பிரதிக் கோப்பு அல்ல."),
+ ("Not an DebitWatch backup file.", "यह DebitWatch की बैकअप फ़ाइल नहीं है।", "இது DebitWatch காப்புப் பிரதிக் கோப்பு அல்ல."),
  ("This backup file is damaged.", "यह बैकअप फ़ाइल ख़राब है।", "இந்தக் காப்புப் பிரதிக் கோப்பு சேதமடைந்துள்ளது."),
  ("Settings", "सेटिंग", "அமைப்புகள்"), ("Reminders and limits", "रिमाइंडर और सीमा", "நினைவூட்டல்களும் வரம்புகளும்"),
  ("Available in the Android app", "Android ऐप में उपलब्ध", "Android ஆப்ஸில் கிடைக்கும்"), ("Not set", "तय नहीं", "அமைக்கப்படவில்லை"),
@@ -186,7 +187,7 @@ T = [
  ("Fingerprint, face or screen lock to open", "खोलने के लिए फ़िंगरप्रिंट, चेहरा या स्क्रीन लॉक", "திறக்க கைரேகை, முகம் அல்லது திரைப் பூட்டு"),
  ("Appearance", "थीम", "தீம்"), ("Same as phone", "फ़ोन जैसी", "ஃபோனில் உள்ளபடி"), ("Light", "लाइट", "லைட்"), ("Dark", "डार्क", "டார்க்"),
  ("Language", "भाषा", "மொழி"), ("Home-screen widget", "होम स्क्रीन विजेट", "முகப்புத் திரை விட்ஜெட்"),
- ("Long-press your home screen, choose Widgets, then Outflow.", "होम स्क्रीन को दबाए रखें, Widgets चुनें, फिर Outflow।", "முகப்புத் திரையை அழுத்திப் பிடித்து, Widgets என்பதைத் தேர்ந்தெடுத்து, பிறகு Outflow என்பதைத் தேர்ந்தெடுக்கவும்."),
+ ("Long-press your home screen, choose Widgets, then DebitWatch.", "होम स्क्रीन को दबाए रखें, Widgets चुनें, फिर DebitWatch।", "முகப்புத் திரையை அழுத்திப் பிடித்து, Widgets என்பதைத் தேர்ந்தெடுத்து, பிறகு DebitWatch என்பதைத் தேர்ந்தெடுக்கவும்."),
  ("Your data", "आपका डेटा", "உங்கள் தரவு"),
  ("Backup, restore and export work in the Android app.", "बैकअप, रीस्टोर और एक्सपोर्ट Android ऐप में चलते हैं।", "காப்புப் பிரதி, மீட்டெடுப்பு, ஏற்றுமதி ஆகியவை Android ஆப்ஸில் செயல்படும்."),
  ("Back up to a file", "फ़ाइल में बैकअप लें", "கோப்பில் காப்புப் பிரதி எடுக்கவும்"),
@@ -308,6 +309,12 @@ T = [
  ("Paid once", "एक बार भुगतान", "ஒருமுறை செலுத்தப்பட்டது"), ("Paid {n} times", "{n} बार भुगतान", "{n} முறை செலுத்தப்பட்டது"),
  ("Debits with no name found", "बिना नाम वाले डेबिट", "பெயர் கண்டறியப்படாத டெபிட்கள்"),
  ("Numbers of three digits or more are masked. Long-press to copy one if you want to report a miss.", "तीन या ज़्यादा अंकों वाले नंबर छिपाए गए हैं। कोई चूक बतानी हो तो दबाए रखकर कॉपी करें।", "மூன்று அல்லது அதற்கு மேற்பட்ட இலக்கங்கள் கொண்ட எண்கள் மறைக்கப்பட்டுள்ளன. விடுபட்டதைத் தெரிவிக்க விரும்பினால், அழுத்திப் பிடித்து நகலெடுக்கவும்."),
+ ("Allow SMS access?", "SMS पढ़ने की अनुमति दें?", "SMS அணுகலை அனுமதிக்கலாமா?"),
+ ("DebitWatch reads SMS messages from the last 13 months on this phone to detect recurring debits, mandates and subscriptions. Offers and OTPs are ignored, messages are never uploaded, and only payments you confirm are saved. You can add payments by hand instead.", "दोहराए जाने वाले डेबिट, मैंडेट और सब्सक्रिप्शन पहचानने के लिए DebitWatch इस फ़ोन पर पिछले 13 महीने के SMS संदेश पढ़ता है। ऑफ़र और OTP छोड़ दिए जाते हैं, संदेश कभी अपलोड नहीं होते, और केवल वही भुगतान सहेजे जाते हैं जिनकी आप पुष्टि करते हैं। आप चाहें तो भुगतान ख़ुद भी जोड़ सकते हैं।", "தொடர் டெபிட்கள், மேண்டேட்கள் மற்றும் சந்தாக்களைக் கண்டறிய DebitWatch இந்த ஃபோனில் கடந்த 13 மாத SMS மெசேஜ்களைப் படிக்கும். ஆஃபர்களும் OTP-களும் தவிர்க்கப்படும்; மெசேஜ்கள் ஒருபோதும் பதிவேற்றப்படாது; நீங்கள் உறுதிசெய்யும் பேமெண்ட்டுகள் மட்டுமே சேமிக்கப்படும். நீங்கள் விரும்பினால் பேமெண்ட்டுகளை நீங்களே சேர்க்கலாம்."),
+ ("Continue", "आगे बढ़ें", "தொடரவும்"),
+ ("Turn on SMS permission in app settings to scan for recurring payments. You can also paste a message or add payments by hand.", "नियमित भुगतान स्कैन करने के लिए ऐप सेटिंग में SMS अनुमति चालू करें। आप संदेश पेस्ट कर सकते हैं या भुगतान ख़ुद भी जोड़ सकते हैं।", "தொடர் பேமெண்ட்டுகளை ஸ்கேன் செய்ய ஆப்ஸ் அமைப்புகளில் SMS அனுமதியை இயக்கவும். மெசேஜை ஒட்டலாம் அல்லது நீங்களே பேமெண்ட்டுகளைச் சேர்க்கலாம்."),
+ ("If you installed this app from a file and SMS is blocked, use the three-dot menu first and choose “Allow restricted settings”.", "यदि आपने यह ऐप किसी फ़ाइल से इंस्टॉल किया है और SMS बंद है, तो पहले ऊपर तीन डॉट वाले मेन्यू में जाकर “Allow restricted settings” चुनें।", "இந்த ஆப்ஸை ஒரு கோப்பிலிருந்து நிறுவி SMS தடுக்கப்பட்டிருந்தால், முதலில் மூன்று புள்ளி மெனுவைத் தட்டி “Allow restricted settings” என்பதைத் தேர்ந்தெடுக்கவும்."),
+ ("{when}, 9 am", "{when}, सुबह 9 बजे", "{when}, காலை 9 மணிக்கு"),
 ]
 
 def dart(name, doc, pairs):

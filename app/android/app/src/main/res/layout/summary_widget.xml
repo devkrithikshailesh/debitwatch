@@ -14,7 +14,7 @@
         android:layout_height="wrap_content"
         android:maxLines="1"
         android:ellipsize="end"
-        android:text="Outflow"
+        android:text="DebitWatch"
         android:textColor="#C4DACF"
         android:textSize="12sp" />
 
